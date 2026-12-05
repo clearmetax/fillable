@@ -1,0 +1,46 @@
+name: fillable
+x-app: &app
+  build: .
+  image: fillable:local
+  env_file: .env
+  restart: unless-stopped
+  environment: &env
+    DATABASE_URL: postgres://fillable:${POSTGRES_PASSWORD:?run start.bat to create .env}@db:5432/fillable
+  depends_on:
+    db: { condition: service_healthy }
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fillable
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run start.bat to create .env}
+      POSTGRES_DB: fillable
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U fillable]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  api:
+    <<: *app
+    environment: { <<: *env, ROLE: api }
+    ports: ["127.0.0.1:${HOST_PORT:-8787}:8787"]
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8787/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  worker:
+    <<: *app
+    environment: { <<: *env, ROLE: worker }
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: [tunnel]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on: [api]
+volumes:
+  pgdata:
