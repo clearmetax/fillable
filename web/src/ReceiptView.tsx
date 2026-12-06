@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { Receipt } from './api';
 
 const usd = (n: number) => `${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: Math.abs(n) < 100 ? 2 : 0 })}`;
@@ -23,13 +23,20 @@ const KV = ({ k, v }: { k: string; v: string }) => <div className="kv"><span>{k}
 
 export function ReceiptView({ signed: s }: { signed: { data: Receipt; signature: string; publicKey: string } }) {
   const r = s.data;
+  const [note, setNote] = useState<string>();
+  const json = () => JSON.stringify(s, null, 2);
   const save = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(s, null, 2)], { type: 'application/json' }));
-    a.download = `fillable-${r.symbol.replace(/\W/g, '')}-${r.id.slice(0, 8)}.json`;
+    const name = `fillable-${r.symbol.replace(/[^A-Za-z0-9]/g, '') || 'token'}-${r.id.slice(0, 8)}.json`;
+    const url = URL.createObjectURL(new Blob([json()], { type: 'application/json' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: name });
+    document.body.append(a);
     a.click();
-    URL.revokeObjectURL(a.href);
+    a.remove();
+    // The browser reads the file after click() returns, so the URL has to outlive this call.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    setNote(`Saving ${name}. If no file appears, use Copy.`);
   };
+  const copy = () => navigator.clipboard.writeText(json()).then(() => setNote('Signed receipt copied.'), () => setNote('The browser blocked copying.'));
   const l = r.lines;
   return (
     <article className="paper" aria-label={`Exit receipt for ${r.symbol}`}>
@@ -56,7 +63,8 @@ export function ReceiptView({ signed: s }: { signed: { data: Receipt; signature:
       <footer>
         <p>{r.disclaimer}</p>
         <p>{r.dataMode === 'live' ? <a href={r.attribution.includes('GeckoTerminal') ? 'https://www.geckoterminal.com' : 'https://www.coingecko.com/en/api'} target="_blank" rel="noreferrer">{r.attribution}</a> : r.attribution}</p>
-        <button className="ghost" onClick={save}>Save signed receipt</button>
+        <div className="actions"><button type="button" className="ghost" onClick={save}>Save signed receipt</button><button type="button" className="ghost" onClick={() => void copy()}>Copy</button></div>
+        {note && <p className="note" role="status">{note}</p>}
         <p className="sig">sig {s.signature.slice(0, 44)}…</p>
       </footer>
     </article>

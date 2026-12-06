@@ -21,3 +21,8 @@ export const rpcBody = z.object({
   method: z.enum(['getAccountInfo', 'getLatestBlockhash', 'getMultipleAccounts']),
   params: z.array(z.unknown()).max(3).optional(),
 });
+
+/** A receipt this server signed earlier. The signature is what makes the contents trustworthy, so the shape check stays loose. */
+export const keepBody = z.object({
+  receipt: z.object({ data: z.looseObject({ id: z.string().uuid(), issuedAt: z.string().datetime() }), signature: z.string().max(200), publicKey: z.string().max(200) }),
+}).strict();

@@ -160,3 +160,12 @@ th button{all:unset;cursor:pointer;border-radius:6px}th button:hover{color:var(-
 @media(prefers-reduced-motion:reduce){.loading i,.printing i{animation:none}}
 
 footer.site{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:center;padding:32px 20px 40px;font-size:13px;opacity:.75;text-align:center}footer.site a{overflow-wrap:anywhere}
+
+.history{margin-top:14px}.history h2{margin:0;font:650 20px 'Familjen Grotesk Variable',sans-serif}
+.history ul{list-style:none;margin:10px 0;padding:0;max-height:280px;overflow:auto}
+.history li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 0}
+.history button.open{flex:1;min-width:0;display:flex;gap:10px;align-items:baseline;text-align:left;background:#ffffff0a;color:inherit;border:1px solid var(--line);box-shadow:none;padding:9px 12px}
+.history button.open b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.history button.open span,.history button.open time{color:var(--dim);font-weight:400;font-size:12px}
+.history button.open time{margin-left:auto;text-align:right}
+.history button.open[aria-current]{border-color:var(--acid)}
+.paper footer .actions{justify-content:center}.paper footer button.ghost{color:var(--pink);border-color:#17180f55;background:#17180f0d}

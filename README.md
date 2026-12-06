@@ -108,6 +108,7 @@ The key is sent only in a request header. Responses are cached encrypted (AES-25
 - **Search**: type a name or symbol instead of pasting a mint.
 - **Watch**: up to 10 tokens kept in your browser, re-quoted every five minutes, marked when the exit slips two points.
 - **Exit ceiling**: the dossier states the largest sale that still keeps 95%.
+- **Your receipts**: signed-in receipts (free or paid) are saved to the account, up to the newest 200, and `GET /v1/receipts` returns them. The browser also keeps its last 30, so a reload loses nothing when signed out. Each can be reopened, copied or saved as signed JSON.
 - **Share links**: `/#receipt/<mint>` opens a token directly.
 - **Bag Check**: paste a wallet address; its 12 largest holdings each get a live sell quote, shown against their marked value.
 - **Exit Radar**: trending, just-launched or most-traded Solana tokens ranked by what a $1,000 sale returns through Jupiter right now.
@@ -125,7 +126,7 @@ They are cached, rate limited and capped by `MARKET_VIEWS_PER_DAY` (default 600)
 
 ## Agents
 
-REST: `POST /v1/receipt/quick`, `/v1/receipt/full`, `/v1/watch`; `POST /v1/bag`, `POST /v1/board`, `GET /v1/usage`, `GET /v1/search?q=`, `/v1/radar`, `/v1/token/{mint}`, `/v1/scorecard`, `/openapi.json`.
+REST: `POST /v1/receipt/quick`, `/v1/receipt/full`, `/v1/watch`; `GET`/`POST /v1/receipts` (signed in), `POST /v1/bag`, `POST /v1/board`, `GET /v1/usage`, `GET /v1/search?q=`, `/v1/radar`, `/v1/token/{mint}`, `/v1/scorecard`, `/openapi.json`.
 
 Free remote MCP at `/mcp` (pricing, scorecard, search_tokens, exit_radar, exit_board, bag_check, token_dossier, quick_receipt).
 
@@ -168,11 +169,11 @@ Layout: `src/engine` (pure measurements), `src/providers` (live and synthetic da
 
 ## Status and limitations
 
-Verified on 5 December 2026: 50 tests, type checks, builds, and the Docker Compose stack via `start.bat` on Windows with a CoinGecko Analyst key. Against live data: Bag Check, all three Radar lists, Watch, share links, the exit ceiling, token search, the token dossier including pools and exchange depth, a full receipt, and the remote MCP `bag_check`, `exit_board`, `exit_radar` and `search_tokens` tools. Quick and full x402 receipts have settled in devnet USDC through the PayAI facilitator (SDK client); the live site now bills on mainnet, where no payment has been made yet.
+Verified on 5 December 2026: the test suite (54 tests as of 6 December), type checks, builds, and the Docker Compose stack via `start.bat` on Windows with a CoinGecko Analyst key. Against live data: Bag Check, all three Radar lists, Watch, share links, the exit ceiling, token search, the token dossier including pools and exchange depth, a full receipt, and the remote MCP `bag_check`, `exit_board`, `exit_radar` and `search_tokens` tools. Quick and full x402 receipts have settled in devnet USDC through the PayAI facilitator (SDK client). The live site bills on mainnet, where a 0.02 USDC quick receipt paid from a browser has settled ([transaction](https://solscan.io/tx/H4TshDsMeNNDvfHQW8DvDWEEqbuV8b4YNnLfxc77rW8Y3Y7v1T3pBoLA1qK94szJLsiJT5bKpf2dcQhGvBarT8L)).
 
 Checked on the live site (6 December 2026): the Cloudflare Tunnel, the Turnstile human check, Google sign-in through Privy, a free quick receipt on live data, and all seven views at phone width.
 
-**Not yet verified:** payment from a browser wallet, Helius, Telegram and the Solana memo.
+**Not yet verified:** saved account receipts with a real Privy sign-in on the live site, Helius, Telegram and the Solana memo.
 
 - Mainnet billing is locked until CoinGecko confirms paid agent use in writing (`COINGECKO_PAID_USE_CONFIRMED`).
 - Both Legs splits token against quote asset only; there is no underlying share price source.

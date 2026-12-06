@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { api, type Config, type Receipt, type Scorecard } from './api';
+import { api, type Config, type Scorecard, type Signed } from './api';
+import { History } from './History';
+import { rememberReceipt } from './history';
 import { BagCheck, Dossier, Radar, TokenPicker } from './Market';
 import { Watch } from './Watch';
 import { Stocks } from './Stocks';
@@ -13,7 +15,6 @@ import { WalletButton } from './WalletButton';
 
 declare global { interface Window { turnstile?: { render(el: HTMLElement, o: object): string; reset(id: string): void } } }
 export interface Session { enabled: boolean; signedIn: boolean; label: string; login(): void; logout(): void; token(): Promise<string | null> }
-type Signed = { data: Receipt; signature: string; publicKey: string };
 
 function Turnstile({ siteKey, onToken, nonce }: { siteKey: string; onToken: (t: string) => void; nonce: number }) {
   const el = useRef<HTMLDivElement>(null);
@@ -50,7 +51,10 @@ function ReceiptPage({ cfg, session, mint, setMint }: { cfg: Config; session: Se
       if (human) headers['cf-turnstile-response'] = human;
       const body = { mint: mint.trim(), positionUsd: Number(position), cohortSize: Number(cohort), sizeUsd: Number(size), ...(call ? { callTs: Math.floor(new Date(call).getTime() / 1000) } : {}) };
       const paying = payer ? await payer.fetchFor(cfg.prices[tier]) : undefined;
-      setResult((await api<{ receipt: Signed }>(`/v1/receipt/${tier}`, body, headers, paying)).receipt);
+      const { receipt, saved } = await api<{ receipt: Signed; saved?: boolean }>(`/v1/receipt/${tier}`, body, headers, paying);
+      rememberReceipt(receipt);
+      setResult(receipt);
+      if (saved === false) setError('The receipt printed but could not be saved to your account. It is kept in this browser.');
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(undefined); setNonce((n) => n + 1); }
   }
@@ -84,6 +88,7 @@ function ReceiptPage({ cfg, session, mint, setMint }: { cfg: Config; session: Se
           {cfg.paidEnabled && <WalletButton network={cfg.network} payer={payer} onChange={setPayer} />}
           {error && <p className="error" role="alert">{error}</p>}
         </form>
+        <History session={session} latest={result} onOpen={(r) => { setResult(r); requestAnimationFrame(() => document.querySelector('.slip')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })); }} />
       </div>
       <div className="slip" aria-live="polite">
         <Tilt max={4}>{busy ? <div className="paper printing" role="status"><h2>Printing…</h2><p>Measuring the {busy} receipt.</p><i /><i /><i /><i /><i /></div> : result ? <motion.div key={result.signature} initial={{ clipPath: 'inset(0 0 100% 0)', y: -24 }} animate={{ clipPath: 'inset(0 0 0% 0)', y: 0 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}><ReceiptView signed={result} /></motion.div> : <div className="paper empty"><h2>No receipt yet</h2><p>Your five lines will print here.</p><ol><li>Leak Meter</li><li>Outside Money</li><li>Both Legs</li><li>Fillable High</li><li>Doorway</li></ol></div>}</Tilt>

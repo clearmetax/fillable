@@ -17,9 +17,9 @@ import { createAuth } from './auth.js';
 import type { Config } from './config.js';
 import { registerRemoteMcp } from './mcpRemote.js';
 import { PRICES, type PaymentServer, type Product, runPaid } from './payments.js';
-import { assetId, bagBody, boardBody, mint as mintSchema, radarView, receiptBody, rpcBody, searchQuery, watchBody } from './schemas.js';
+import { assetId, bagBody, boardBody, mint as mintSchema, radarView, keepBody, receiptBody, rpcBody, searchQuery, watchBody } from './schemas.js';
 import { createSigner } from './sign.js';
-import type { Store } from './store.js';
+import type { SignedReceipt, Store } from './store.js';
 import { parseWebhook } from './webhooks.js';
 
 export interface Deps { cfg: Config; store: Store; payments: PaymentServer | null; provider?: () => Provider }
@@ -61,7 +61,7 @@ export async function buildApp({ cfg, store, payments, provider = providerFactor
     return { ok: true, key };
   }
 
-  async function metered(req: FastifyRequest, reply: FastifyReply, product: Product, request: unknown, work: () => Promise<{ body: object; billable: boolean; commit?: () => Promise<void> }>) {
+  async function metered(req: FastifyRequest, reply: FastifyReply, product: Product, request: unknown, work: () => Promise<{ body: object; billable: boolean; commit?: () => Promise<void> }>, deliver: (body: object) => Promise<object> = async (b) => b) {
     const header = typeof req.headers['payment-signature'] === 'string' ? req.headers['payment-signature'] : undefined;
     let refusal: string | undefined;
     if (!header) {
@@ -69,14 +69,23 @@ export async function buildApp({ cfg, store, payments, provider = providerFactor
       if (f?.ok) {
         const r = await work();
         await r.commit?.();
-        return reply.send({ ...r.body, charged: false, access: 'free quota' });
+        return reply.send(await deliver({ ...r.body, charged: false, access: 'free quota' }));
       }
       if (f && !payments) return reply.code(429).send({ error: f.error });
       refusal = f?.error;
     }
     if (!payments) return reply.code(402).send({ error: 'Paid calls are not enabled on this server, and no free quota applies. Sign in, or set X402_PAY_TO.' });
     const r = await runPaid({ server: payments, store, cfg, product, path: req.url.split('?')[0]!, request, header, work, refusal });
-    return reply.code(r.status).headers(r.headers ?? {}).send(r.body);
+    return reply.code(r.status).headers(r.headers ?? {}).send(r.status === 200 ? await deliver(r.body as object) : r.body);
+  }
+
+  /** Files a delivered receipt under the signed-in account. It never fails a request: the receipt may already be paid for. */
+  async function keep(req: FastifyRequest, body: object) {
+    const signed = (body as { receipt?: SignedReceipt }).receipt;
+    const user = signed && (await auth.user(req.headers.authorization));
+    if (!user) return body;
+    try { await store.saveReceipt(user, signed); return { ...body, saved: true }; }
+    catch (e) { console.error('receipt not saved:', (e as Error).message); return { ...body, saved: false }; }
   }
 
   const receipt = (tier: Tier) => async (req: FastifyRequest, reply: FastifyReply) => {
@@ -85,10 +94,25 @@ export async function buildApp({ cfg, store, payments, provider = providerFactor
     return metered(req, reply, tier, q, async () => {
       const r: Receipt = await buildReceipt(provider(), tier, q, cfg.dataMode);
       return { body: { receipt: signer.sign(r) }, billable: billable(r) };
-    });
+    }, (body) => keep(req, body));
   };
   app.post('/v1/receipt/quick', receipt('quick'));
   app.post('/v1/receipt/full', receipt('full'));
+
+  const account = async (req: FastifyRequest) => {
+    const user = await auth.user(req.headers.authorization);
+    if (!user) throw new UserError('Sign in to see the receipts saved to your account.', 401);
+    return user;
+  };
+  app.get('/v1/receipts', async (req, reply) => reply.header('cache-control', 'private, no-store').send({ receipts: await store.receipts(await account(req), 50) }));
+  // Adds a receipt obtained while signed out. Only receipts carrying this server's signature are accepted.
+  app.post('/v1/receipts', { bodyLimit: 64 * 1024 }, async (req) => {
+    const user = await account(req);
+    const { receipt: r } = keepBody.parse(req.body);
+    if (r.publicKey !== signer.publicKey || !signer.verify(r.data, r.signature)) throw new UserError('That receipt was not signed by this server.', 400);
+    await store.saveReceipt(user, r as unknown as SignedReceipt);
+    return { saved: true };
+  });
 
   app.post('/v1/watch', async (req, reply) => {
     const q = watchBody.parse(req.body);

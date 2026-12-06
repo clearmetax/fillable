@@ -1,10 +1,18 @@
 import pg from 'pg';
+import type { Receipt } from '../engine/receipt.js';
 
 export interface PaymentRow { fingerprint: string; status: 'working' | 'done' | 'settle_unknown'; response?: unknown; settlement?: string }
 export interface Snapshot { id: string; mint: string; ts: number; priceUsd: number; exitRatio: number; flagged: boolean; outcome?: boolean; gradedPrice?: number }
 export interface Watch { id: string; mint: string; positionUsd: number; webhookUrl: string; secret: string; expiresAt: number; lastRatio?: number }
 
+export type SignedReceipt = { data: Receipt; signature: string; publicKey: string };
+export const RECEIPTS_PER_ACCOUNT = 200;
+
 export interface Store {
+  /** Keeps a receipt under an account. Saving the same receipt twice is a no-op; only the newest per account are kept. */
+  saveReceipt(owner: string, r: SignedReceipt): Promise<void>;
+  /** Newest first. */
+  receipts(owner: string, limit: number): Promise<SignedReceipt[]>;
   /** Atomically adds n to a counter; returns false (and adds nothing) if the limit would be passed. */
   take(key: string, n: number, limit: number): Promise<boolean>;
   claimPayment(id: string, fingerprint: string): Promise<{ claimed: true } | { claimed: false; row: PaymentRow }>;
@@ -30,6 +38,13 @@ export class MemoryStore implements Store {
   private cache = new Map<string, { v: Buffer; exp: number }>();
   private snaps: Snapshot[] = [];
   private watches: Watch[] = [];
+  private kept = new Map<string, SignedReceipt[]>();
+  async saveReceipt(owner: string, r: SignedReceipt) {
+    const list = this.kept.get(owner) ?? [];
+    if (list.some((x) => x.data.id === r.data.id)) return;
+    this.kept.set(owner, [r, ...list].sort((a, b) => b.data.issuedAt.localeCompare(a.data.issuedAt)).slice(0, RECEIPTS_PER_ACCOUNT));
+  }
+  async receipts(owner: string, limit: number) { return (this.kept.get(owner) ?? []).slice(0, limit); }
   async take(key: string, n: number, limit: number) {
     const cur = this.counters.get(key) ?? 0;
     if (cur + n > limit) return false;
@@ -71,6 +86,8 @@ create table if not exists payments(id text primary key, fingerprint text not nu
 create table if not exists cache(key text primary key, value bytea not null, expires timestamptz not null);
 create table if not exists snapshots(id text primary key, mint text not null, ts bigint not null, price double precision not null, exit_ratio double precision not null, flagged boolean not null, outcome boolean, graded_price double precision);
 create table if not exists watches(id text primary key, mint text not null, position_usd double precision not null, webhook_url text not null, secret text not null, expires_at bigint not null, last_ratio double precision);
+create table if not exists receipts(owner text not null, id text not null, issued_at timestamptz not null, signed jsonb not null, primary key(owner, id));
+create index if not exists receipts_recent on receipts(owner, issued_at desc);
 `;
 const snap = (r: any): Snapshot => ({ id: r.id, mint: r.mint, ts: Number(r.ts), priceUsd: r.price, exitRatio: r.exit_ratio, flagged: r.flagged, outcome: r.outcome ?? undefined, gradedPrice: r.graded_price ?? undefined });
 
@@ -119,5 +136,10 @@ export class PgStore implements Store {
     return (await this.db.query(`select * from watches where expires_at>$1`, [now])).rows.map((r): Watch => ({ id: r.id, mint: r.mint, positionUsd: r.position_usd, webhookUrl: r.webhook_url, secret: r.secret, expiresAt: Number(r.expires_at), lastRatio: r.last_ratio ?? undefined }));
   }
   async setWatchRatio(id: string, r: number) { await this.db.query(`update watches set last_ratio=$2 where id=$1`, [id, r]); }
+  async saveReceipt(owner: string, r: SignedReceipt) {
+    await this.db.query(`insert into receipts values($1,$2,$3,$4) on conflict do nothing`, [owner, r.data.id, r.data.issuedAt, JSON.stringify(r)]);
+    await this.db.query(`delete from receipts where owner=$1 and id in (select id from receipts where owner=$1 order by issued_at desc offset $2)`, [owner, RECEIPTS_PER_ACCOUNT]);
+  }
+  async receipts(owner: string, limit: number) { return (await this.db.query(`select signed from receipts where owner=$1 order by issued_at desc limit $2`, [owner, limit])).rows.map((r) => r.signed as SignedReceipt); }
   async close() { await this.db.end(); }
 }

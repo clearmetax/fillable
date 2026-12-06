@@ -244,3 +244,38 @@ describe('blank env values', () => {
     expect(c.rpcUrl).toBe('https://api.mainnet-beta.solana.com');
   });
 });
+
+describe('saved receipts', () => {
+  async function setup() {
+    const keys = await generateKeyPair('ES256', { extractable: true });
+    const c = cfg({ PRIVY_APP_ID: 'app', PRIVY_VERIFICATION_KEY: await exportSPKI(keys.publicKey), FREE_QUICK_PER_DAY: '5', ALLOW_ANON_FREE: 'true', RECEIPT_SIGNING_SEED: 'cd'.repeat(32) });
+    const bearer = async (sub: string) => ({ authorization: `Bearer ${await new SignJWT({}).setProtectedHeader({ alg: 'ES256' }).setIssuer('privy.io').setAudience('app').setSubject(sub).setExpirationTime('5m').sign(keys.privateKey)}` });
+    return { c, alice: await bearer('alice'), bob: await bearer('bob') };
+  }
+  const list = (a: Awaited<ReturnType<typeof app>>, headers = {}) => a.inject({ method: 'GET', url: '/v1/receipts', headers });
+
+  it('files free and paid receipts under the signed-in account only', async () => {
+    const { c, alice, bob } = await setup();
+    const a = await app(c, fakePayments().server);
+    const free = await post(a, '/v1/receipt/quick', { mint: MINT }, alice);
+    expect(free.json().saved).toBe(true);
+    const paid = await post(a, '/v1/receipt/quick', { mint: MINT }, { ...alice, ...pay('one') });
+    expect(paid.json()).toMatchObject({ charged: true, saved: true });
+    const mine = (await list(a, alice)).json().receipts;
+    expect(mine.map((r: any) => r.data.id).sort()).toEqual([free, paid].map((r) => r.json().receipt.data.id).sort());
+    expect((await list(a, bob)).json().receipts).toEqual([]);
+    expect((await list(a)).statusCode).toBe(401);
+  });
+  it('accepts an earlier receipt only with a valid server signature', async () => {
+    const { c, alice } = await setup();
+    const a = await app(c);
+    const anon = await post(a, '/v1/receipt/quick', { mint: MINT });
+    expect(anon.json().saved).toBeUndefined();
+    const r = anon.json().receipt;
+    expect((await post(a, '/v1/receipts', { receipt: { ...r, data: { ...r.data, symbol: 'FAKE' } } }, alice)).statusCode).toBe(400);
+    expect((await post(a, '/v1/receipts', { receipt: r })).statusCode).toBe(401);
+    expect((await post(a, '/v1/receipts', { receipt: r }, alice)).statusCode).toBe(200);
+    await post(a, '/v1/receipts', { receipt: r }, alice);
+    expect((await list(a, alice)).json().receipts).toEqual([r]);
+  });
+});

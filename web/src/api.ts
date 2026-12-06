@@ -5,6 +5,7 @@ export interface Config {
 export type { Assets as AssetList, StockExits, Bag as WalletBag, Board as WatchBoard, Dossier as TokenDossier, Radar as TokenRadar } from '../../src/service/market';
 export type { RadarView, TokenHit } from '../../src/providers/market';
 export type { Receipt } from '../../src/engine/receipt';
+export type Signed = { data: import('../../src/engine/receipt').Receipt; signature: string; publicKey: string };
 export interface Scorecard {
   claim: string; graded: number; flagged: number; open: number; flaggedHitRate: number | null; baselineRate: number | null; sampleWarning: string | null;
   recent: { mint: string; at: number; exitRatio: number; flagged: boolean; outcome: string }[];
