@@ -2,9 +2,9 @@
 
 **How many real dollars can get out?** Paste a Solana token and get a signed receipt with five measurements of the exit. People use it in the browser; agents pay per call with x402 (USDC on Solana).
 
-Built for the Long Tail CoinGecko API Hackathon (AI Agents track). Data by Coingecko API.
+Built for the Long Tail CoinGecko API Hackathon (Analytics track). Data by Coingecko API.
 
-> Screenshots show **synthetic sample data** (`DATA_SOURCE=sample`).
+**[Watch the 2-minute demo](docs/demo/fillable-demo.mp4)** (captured CoinGecko and Jupiter responses replayed in the interface; no audio).
 
 ## Data modes
 
@@ -15,11 +15,15 @@ Built for the Long Tail CoinGecko API Hackathon (AI Agents track). Data by Coing
 | Keyless preview | `DATA_SOURCE=public` (default in `.env.example`) | the same, via the public GeckoTerminal API; slower, never sold on mainnet |
 | Sample | `DATA_SOURCE=sample` | all lines on synthetic data |
 
-| Receipt | Scorecard |
+| | |
 |---|---|
-| ![Full receipt](docs/screenshots/receipt.png) | ![Scorecard](docs/screenshots/scorecard.png) |
-| **Agents** | **Mobile** |
-| ![Agents](docs/screenshots/agents.png) | <img src="docs/screenshots/mobile.png" width="240" alt="Mobile quick receipt"> |
+| ![Landing page](docs/screenshots/home.png) | ![Receipt and dossier](docs/screenshots/receipt.png) |
+| ![Radar](docs/screenshots/radar.png) | ![Tokenized stock exits](docs/screenshots/stocks.png) |
+| ![Bag check](docs/screenshots/bag.png) | ![Agent access](docs/screenshots/agents.png) |
+
+<img src="docs/screenshots/mobile.png" width="240" alt="Landing page on a phone">
+
+Screenshots show CoinGecko and Jupiter responses captured on 5 December 2026 and replayed in the interface. Token logos are omitted. Data by [Coingecko API](https://www.coingecko.com/en/api).
 
 ## Tokenized assets, profit and liquidity (added 5 Dec)
 
