@@ -13,6 +13,10 @@ export const openapi = (url: string) => ({
     '/v1/receipt/quick': post('Doorway and Both Legs', receiptBody, PRICES.quick),
     '/v1/receipt/full': post('All five lines', receiptBody, PRICES.full),
     '/v1/watch': post('24 hour watch with signed webhooks', watchBody, PRICES.watch),
+    '/v1/receipts': {
+      get: { summary: 'Receipts saved to the signed-in account, newest first (Privy bearer token)', responses: { '200': { description: 'Receipts' }, '401': { description: 'Sign in' } } },
+      post: { summary: 'Add a receipt signed by this server to the account (Privy bearer token)', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['receipt'], properties: { receipt: { type: 'object' } } } } } }, responses: { '200': { description: 'Saved' }, '400': { description: 'Not signed by this server' }, '401': { description: 'Sign in' } } },
+    },
     '/v1/search': { get: { summary: 'Find tokens by name or symbol (free)', parameters: [{ name: 'q', in: 'query', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Matches' } } } },
     '/v1/board': { post: { summary: 'Exit quality now for up to 10 mints (free)', requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['mints'], properties: { mints: { type: 'array', items: { type: 'string' }, maxItems: 10 }, positionUsd: { type: 'number' } } } } } }, responses: { '200': { description: 'Board' } } } },
     '/v1/usage': { get: { summary: 'CoinGecko requests sent since the server started, by endpoint', responses: { '200': { description: 'Usage' } } } },

@@ -173,7 +173,9 @@ Verified on 5 December 2026: the test suite (54 tests as of 6 December), type ch
 
 Checked on the live site (6 December 2026): the Cloudflare Tunnel, the Turnstile human check, Google sign-in through Privy, a free quick receipt on live data, and all seven views at phone width.
 
-**Not yet verified:** saved account receipts with a real Privy sign-in on the live site, Helius, Telegram and the Solana memo.
+Receipts saved under a signed-in account, reopening them after a reload, and the signed JSON download also work on the live site.
+
+**Not yet verified:** Helius, Telegram and the Solana memo.
 
 - Mainnet billing is locked until CoinGecko confirms paid agent use in writing (`COINGECKO_PAID_USE_CONFIRMED`).
 - Both Legs splits token against quote asset only; there is no underlying share price source.
