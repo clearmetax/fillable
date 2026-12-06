@@ -170,7 +170,9 @@ Layout: `src/engine` (pure measurements), `src/providers` (live and synthetic da
 
 Verified on 5 December 2026: 50 tests, type checks, builds, and the Docker Compose stack via `start.bat` on Windows with a CoinGecko Analyst key. Against live data: Bag Check, all three Radar lists, Watch, share links, the exit ceiling, token search, the token dossier including pools and exchange depth, a full receipt, and the remote MCP `bag_check`, `exit_board`, `exit_radar` and `search_tokens` tools. Quick and full x402 receipts have settled in devnet USDC through the PayAI facilitator (SDK client).
 
-**Not yet verified:** payment from a browser wallet, Helius, Privy, Turnstile, Cloudflare Tunnel, Telegram and the Solana memo.
+Checked on the live site (6 December 2026): the Cloudflare Tunnel, the Turnstile human check, the Privy sign-in window, and a free quick receipt on live data.
+
+**Not yet verified:** payment from a browser wallet, a completed Privy sign-in, Helius, Telegram and the Solana memo.
 
 - Mainnet billing is locked until CoinGecko confirms paid agent use in writing (`COINGECKO_PAID_USE_CONFIRMED`).
 - Both Legs splits token against quote asset only; there is no underlying share price source.
