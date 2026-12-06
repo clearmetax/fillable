@@ -3,10 +3,12 @@ import { toSolanaWalletConnectors } from '@privy-io/react-auth/solana';
 import { App } from './App';
 import type { Config } from './api';
 
+const shorten = (a?: string) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : '');
+
 function Inner({ cfg }: { cfg: Config }) {
   const p = usePrivy();
   return <App cfg={cfg} session={{
-    enabled: p.ready, signedIn: p.authenticated, label: p.user?.google?.email?.split('@')[0] ?? '',
+    enabled: p.ready, signedIn: p.authenticated, label: p.user?.google?.email?.split('@')[0] ?? p.user?.email?.address.split('@')[0] ?? shorten(p.user?.wallet?.address),
     login: () => p.login(), logout: () => void p.logout(), token: () => (p.authenticated ? p.getAccessToken() : Promise.resolve(null)),
   }} />;
 }
