@@ -175,6 +175,11 @@ export function App({ cfg, session, extra }: { cfg: Config; session: Session; ex
           {session.enabled && <button className="ghost" onClick={session.signedIn ? session.logout : session.login}>{session.signedIn ? `Sign out ${session.label}` : 'Sign in'}</button>}{extra}</div>
       </nav>
       <main id="main" tabIndex={-1}><AnimatePresence mode="wait" initial={false}><motion.div key={tab} initial={{ opacity: 0, y: 18, rotateX: 5, transformPerspective: 1200 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>{tab === 'Home' ? <Home onPick={pick} /> : tab === 'Receipt' ? <ReceiptPage cfg={cfg} session={session} mint={mint} setMint={setMint} /> : tab === 'Radar' ? <Radar onPick={pick} /> : tab === 'Stocks' ? <Stocks onPick={pick} /> : tab === 'Watch' ? <Watch onPick={pick} /> : tab === 'Bag' ? <BagCheck onPick={pick} /> : tab === 'Scorecard' ? <ScorePage /> : <AgentsPage cfg={cfg} />}</motion.div></AnimatePresence></main>
+      <footer className="site">
+        <span>Questions, bugs or takedowns: <a href="mailto:hello@fillable.space">hello@fillable.space</a></span>
+        <a href="https://github.com/clearmetax/fillable" target="_blank" rel="noreferrer">Source on GitHub</a>
+        <a href="https://x.com/ClearMetaX" target="_blank" rel="noreferrer">@ClearMetaX</a>
+      </footer>
     </MotionConfig>
   );
 }

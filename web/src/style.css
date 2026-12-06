@@ -158,3 +158,5 @@ th button{all:unset;cursor:pointer;border-radius:6px}th button:hover{color:var(-
 .chart{touch-action:pan-y}
 .addwatch{max-width:640px;margin:18px 0}
 @media(prefers-reduced-motion:reduce){.loading i,.printing i{animation:none}}
+
+footer.site{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:center;padding:32px 20px 40px;font-size:13px;opacity:.75;text-align:center}footer.site a{overflow-wrap:anywhere}
