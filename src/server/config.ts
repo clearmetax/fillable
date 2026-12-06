@@ -13,14 +13,14 @@ export function loadConfig(o: NodeJS.ProcessEnv = env) {
   const cfg = {
     port: num(o.PORT, 8787),
     host: o.HOST ?? '0.0.0.0',
-    publicUrl: o.PUBLIC_URL ?? `http://localhost:${num(o.PORT, 8787)}`,
+    publicUrl: o.PUBLIC_URL || `http://localhost:${num(o.PORT, 8787)}`,
     production,
     source,
     dataMode: (source === 'sample' ? 'synthetic' : 'live') as 'live' | 'synthetic',
     coingeckoPlan: (o.COINGECKO_PLAN === 'pro' || o.COINGECKO_PLAN === 'demo' ? o.COINGECKO_PLAN : 'auto') as 'auto' | 'pro' | 'demo',
     coingeckoKey: o.COINGECKO_API_KEY ?? '',
     jupiterKey: o.JUPITER_API_KEY ?? '',
-    jupiterBase: o.JUPITER_BASE_URL ?? 'https://api.jup.ag/swap/v1',
+    jupiterBase: o.JUPITER_BASE_URL || 'https://api.jup.ag/swap/v1',
     heliusKey: o.HELIUS_API_KEY ?? '',
     databaseUrl: o.DATABASE_URL ?? '',
     cacheKey: createHash('sha256').update(o.CACHE_SECRET || randomBytes(32)).digest(),
@@ -36,7 +36,7 @@ export function loadConfig(o: NodeJS.ProcessEnv = env) {
     payTo: o.X402_PAY_TO ?? '',
     network,
     mainnetConfirmed: bool(o.COINGECKO_PAID_USE_CONFIRMED, false),
-    facilitatorUrl: o.X402_FACILITATOR_URL ?? 'https://facilitator.payai.network',
+    facilitatorUrl: o.X402_FACILITATOR_URL || 'https://facilitator.payai.network',
     payaiKeyId: o.PAYAI_API_KEY_ID ?? '',
     payaiKeySecret: o.PAYAI_API_KEY_SECRET ?? '',
     dailyCallBudget: num(o.DAILY_CALL_BUDGET, 15000),
@@ -46,7 +46,7 @@ export function loadConfig(o: NodeJS.ProcessEnv = env) {
     agentIntervalMin: Math.max(5, num(o.AGENT_INTERVAL_MIN, 60)),
     telegramToken: o.TELEGRAM_BOT_TOKEN ?? '',
     memoSecret: o.SOLANA_MEMO_SECRET ?? '',
-    rpcUrl: o.SOLANA_RPC_URL ?? (network === 'mainnet' ? 'https://api.mainnet-beta.solana.com' : 'https://api.devnet.solana.com'),
+    rpcUrl: o.SOLANA_RPC_URL || (network === 'mainnet' ? 'https://api.mainnet-beta.solana.com' : 'https://api.devnet.solana.com'),
   };
   if (cfg.network === 'mainnet' && cfg.payTo && !cfg.mainnetConfirmed) {
     throw new Error('Mainnet billing is locked. Set COINGECKO_PAID_USE_CONFIRMED=true only after CoinGecko confirms paid agent use in writing.');

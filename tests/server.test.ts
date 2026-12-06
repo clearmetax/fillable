@@ -237,3 +237,10 @@ describe('rpc proxy', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('blank env values', () => {
+  it('fall back to defaults, as .env files list unused settings as empty', () => {
+    const c = loadConfig({ SOLANA_RPC_URL: '', X402_NETWORK: 'mainnet' });
+    expect(c.rpcUrl).toBe('https://api.mainnet-beta.solana.com');
+  });
+});
