@@ -3,7 +3,11 @@ import { api, type Config, type Receipt, type Scorecard } from './api';
 import { BagCheck, Dossier, Radar, TokenPicker } from './Market';
 import { Watch } from './Watch';
 import { Stocks } from './Stocks';
+import { Home } from './Home';
+import { Backdrop } from './Backdrop';
 import { ReceiptView } from './ReceiptView';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { Loading, Table, Tilt, useEdgeLight } from './ui';
 import type { Payer } from './wallet';
 import { WalletButton } from './WalletButton';
 
@@ -53,11 +57,12 @@ function ReceiptPage({ cfg, session, mint, setMint }: { cfg: Config; session: Se
   const submit = (e: FormEvent) => { e.preventDefault(); void run('quick'); };
   const canFree = session.signedIn || cfg.anonFree;
   return (
-    <div className="split">
-      <div>
-        <h1>How many real dollars<br />can get <em>out?</em></h1>
-        <p className="lede">Paste a Solana token. Get five measurements of the exit, each with its own coverage. No blended score.</p>
-        <form onSubmit={submit}>
+    <div>
+      <h1>How many real dollars can get out?</h1>
+      <p className="lede">Paste a Solana token. Get five measurements of the exit, each with its own coverage. No blended score.</p>
+      <div className="desk">
+      <div className="ask">
+        <form className="glass panel" onSubmit={submit}>
           <TokenPicker mint={mint} onChange={setMint} />
           {cfg.source !== 'sample' && <div className="actions"><span className="note">Try:</span>{EXAMPLES.map(([s, m]) => <button type="button" className="ghost small" key={m} onClick={() => setMint(m)}>{s}</button>)}</div>}
           <div className="pair">
@@ -79,14 +84,17 @@ function ReceiptPage({ cfg, session, mint, setMint }: { cfg: Config; session: Se
           {cfg.paidEnabled && <WalletButton network={cfg.network} payer={payer} onChange={setPayer} />}
           {error && <p className="error" role="alert">{error}</p>}
         </form>
-        <Dossier mint={mint.trim()} call={call} onCall={setCall} />
       </div>
-      <div aria-live="polite">
-        {result ? <ReceiptView signed={result} /> : <div className="paper empty"><h2>No receipt yet</h2><p>Your five lines will print here.</p><ol><li>Leak Meter</li><li>Outside Money</li><li>Both Legs</li><li>Fillable High</li><li>Doorway</li></ol></div>}
+      <div className="slip" aria-live="polite">
+        <Tilt max={4}>{busy ? <div className="paper printing" role="status"><h2>Printing…</h2><p>Measuring the {busy} receipt.</p><i /><i /><i /><i /><i /></div> : result ? <motion.div key={result.signature} initial={{ clipPath: 'inset(0 0 100% 0)', y: -24 }} animate={{ clipPath: 'inset(0 0 0% 0)', y: 0 }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}><ReceiptView signed={result} /></motion.div> : <div className="paper empty"><h2>No receipt yet</h2><p>Your five lines will print here.</p><ol><li>Leak Meter</li><li>Outside Money</li><li>Both Legs</li><li>Fillable High</li><li>Doorway</li></ol></div>}</Tilt>
+      </div>
+      <div className="side"><Dossier mint={mint.trim()} call={call} onCall={setCall} /></div>
       </div>
     </div>
   );
 }
+
+const Stats = ({ items }: { items: [ReactNode, string][] }) => <div className="stats">{items.map(([v, label]) => <Tilt className="tile glass" key={label}><b>{v}</b><span>{label}</span></Tilt>)}</div>;
 
 function ScorePage() {
   const [data, setData] = useState<Scorecard>();
@@ -95,21 +103,15 @@ function ScorePage() {
   useEffect(load, []);
   const rate = (n: number | null) => (n === null ? '—' : `${(n * 100).toFixed(0)}%`);
   if (error) return <p className="error">{error} <button className="ghost" onClick={load}>Retry</button></p>;
-  if (!data) return <p className="note">Loading the record…</p>;
+  if (!data) return <Loading label="Loading the record…" rows={7} />;
   return (
     <div>
-      <h1>The public record,<br /><em>misses included.</em></h1>
+      <h1>The public record,<br />misses included.</h1>
       <p className="lede">{data.claim}</p>
-      <div className="stats">
-        <div><b>{rate(data.flaggedHitRate)}</b><span>flagged tokens that fell</span></div>
-        <div><b>{rate(data.baselineRate)}</b><span>all tokens that fell</span></div>
-        <div><b>{data.graded}</b><span>graded</span></div>
-        <div><b>{data.open}</b><span>waiting</span></div>
-      </div>
+      <Stats items={[[rate(data.flaggedHitRate), 'flagged tokens that fell'], [rate(data.baselineRate), 'all tokens that fell'], [data.graded, 'graded'], [data.open, 'waiting']]} />
       {data.sampleWarning && <p className="note">{data.sampleWarning}</p>}
       {data.recent.length === 0 ? <p className="note">No claims yet. Set AGENT_WATCHLIST and the agent will start recording.</p> : (
-        <div className="scroll"><table><thead><tr><th>Token</th><th>Claimed</th><th>$1k exit</th><th>Flag</th><th>24h outcome</th></tr></thead>
-          <tbody>{data.recent.map((r, i) => <tr key={i}><td title={r.mint}>{r.mint.slice(0, 6)}…{r.mint.slice(-4)}</td><td>{new Date(r.at * 1000).toLocaleString()}</td><td>{(r.exitRatio * 100).toFixed(1)}%</td><td>{r.flagged ? 'thin' : ''}</td><td>{r.outcome}</td></tr>)}</tbody></table></div>
+        <Table head={['Token', 'Claimed', '$1k exit', 'Flag', '24h outcome']} rows={data.recent.map((r, i) => ({ key: i, cells: [{ v: `${r.mint.slice(0, 6)}…${r.mint.slice(-4)}`, title: r.mint }, { v: new Date(r.at * 1000).toLocaleString(), sort: r.at }, { v: `${(r.exitRatio * 100).toFixed(1)}%`, sort: r.exitRatio }, { v: r.flagged ? 'thin' : '—' }, { v: r.outcome }] }))} />
       )}
     </div>
   );
@@ -121,26 +123,31 @@ function Usage() {
   if (!u) return null;
   return (
     <>
-      <h3>CoinGecko requests since this server started</h3>
-      {u.endpoints.length === 0 ? <p className="note">None yet. Open Radar or print a receipt.</p> : <div className="scroll"><table><thead><tr><th>Endpoint</th><th>Requests</th></tr></thead><tbody>{u.endpoints.map((e) => <tr key={e.endpoint}><td>{e.endpoint}</td><td>{e.requests}</td></tr>)}</tbody></table></div>}
+      <h2 className="sub">CoinGecko requests since this server started</h2>
+      {u.endpoints.length === 0 ? <p className="note">None yet. Open Radar or print a receipt.</p> : <Table head={['Endpoint', 'Requests']} rows={u.endpoints.map((e) => ({ key: e.endpoint, cells: [{ v: e.endpoint }, { v: e.requests, sort: e.requests }] }))} />}
       <p className="note">Cached answers are not counted. <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data by Coingecko API</a></p>
     </>
   );
 }
 
+function Code({ children }: { children: string }) {
+  const [said, setSaid] = useState('copy');
+  const copy = () => void (navigator.clipboard?.writeText(children) ?? Promise.reject()).then(() => 'copied', () => 'select and copy').then((t) => { setSaid(t); setTimeout(() => setSaid('copy'), 1800); });
+  return <pre className="glass" tabIndex={0}><button type="button" className="copy" onClick={copy} aria-live="polite">{said}</button><code>{children}</code></pre>;
+}
+
 function AgentsPage({ cfg }: { cfg: Config }) {
   const origin = location.origin;
-  const Code = ({ children }: { children: string }) => <pre><button className="copy" onClick={() => void navigator.clipboard?.writeText(children)}>copy</button><code>{children}</code></pre>;
   return (
     <div>
-      <h1>A meter your agent<br />can <em>pay.</em></h1>
+      <h1>A meter your agent<br />can pay.</h1>
       <p className="lede">Paid calls use x402 in USDC on Solana ({cfg.network}). Nothing is charged unless the receipt measured enough. {cfg.paidEnabled ? '' : 'Paid calls are currently off on this server.'}</p>
-      <div className="stats"><div><b>${cfg.prices.quick}</b><span>quick receipt</span></div><div><b>${cfg.prices.full}</b><span>full receipt</span></div><div><b>${cfg.prices.watch}</b><span>24h watch</span></div><div><b>free</b><span>scorecard</span></div></div>
-      <h3>REST</h3>
+      <Stats items={[[`$${cfg.prices.quick}`, 'quick receipt'], [`$${cfg.prices.full}`, 'full receipt'], [`$${cfg.prices.watch}`, '24h watch'], ['free', 'scorecard']]} />
+      <h2 className="sub">REST</h2>
       <Code>{`curl -X POST ${origin}/v1/receipt/quick -H "content-type: application/json" -d "{\\"mint\\":\\"<MINT>\\"}"`}</Code>
-      <h3>MCP, paying from your own wallet with a daily cap</h3>
+      <h2 className="sub">MCP, paying from your own wallet with a daily cap</h2>
       <Code>{JSON.stringify({ mcpServers: { fillable: { command: 'cmd', args: ['/c', 'npm', '--prefix', 'D:\\fillable', 'run', '--silent', 'mcp'], env: { FILLABLE_URL: origin, FILLABLE_PAYER_SECRET: '<your own base58 key>', FILLABLE_DAILY_CAP_USD: '1', X402_NETWORK: cfg.network } } } }, null, 2)}</Code>
-      <h3>Remote MCP (free tools)</h3>
+      <h2 className="sub">Remote MCP (free tools)</h2>
       <Code>{`${origin}/mcp`}</Code>
       <p><a href="/openapi.json">OpenAPI description</a></p>
       <Usage />
@@ -150,20 +157,24 @@ function AgentsPage({ cfg }: { cfg: Config }) {
 
 const TABS = ['Receipt', 'Radar', 'Stocks', 'Watch', 'Bag', 'Scorecard', 'Agents'] as const;
 export function App({ cfg, session, extra }: { cfg: Config; session: Session; extra?: ReactNode }) {
-  const fromHash = () => TABS.find((t) => `#${t.toLowerCase()}` === location.hash.split('/')[0]) ?? 'Receipt';
+  const fromHash = (): (typeof TABS)[number] | 'Home' => TABS.find((t) => `#${t.toLowerCase()}` === location.hash.split('/')[0]) ?? 'Home';
   const linked = () => /^#receipt\/([1-9A-HJ-NP-Za-km-z]{32,44})$/.exec(location.hash)?.[1];
   const [tab, setTab] = useState(fromHash);
   const pick = (m: string) => { setMint(m); location.hash = `#receipt/${m}`; };
   const [mint, setMint] = useState(() => linked() ?? (cfg.dataMode === 'synthetic' ? 'So11111111111111111111111111111111111111112' : ''));
   useEffect(() => { const f = () => { setTab(fromHash()); const m = linked(); if (m) setMint(m); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  useEdgeLight();
+  useEffect(() => { document.title = tab === 'Home' ? 'Fillable: a price is not an exit' : `${tab} · Fillable`; scrollTo({ top: 0 }); }, [tab]);
   return (
-    <>
-      <nav><a className="brand" href="#receipt">fillable</a>
-        <div>{TABS.map((t) => <a key={t} href={`#${t.toLowerCase()}`} aria-current={tab === t ? 'page' : undefined}>{t}</a>)}</div>
+    <MotionConfig reducedMotion="user">
+      <Backdrop />
+      <button type="button" className="skip" onClick={() => document.getElementById('main')?.focus()}>Skip to content</button>
+      <nav className="glass"><a className="brand" href="#home" aria-label="Fillable home">fillable</a>
+        <div className="tabs">{TABS.map((t) => <a key={t} href={`#${t.toLowerCase()}`} aria-current={tab === t ? 'page' : undefined}>{tab === t && <motion.i layoutId="pill" className="pill" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}<span>{t}</span></a>)}</div>
         <div className="who">{cfg.source !== 'coingecko' && <span className="badge">{cfg.source === 'sample' ? 'sample data' : 'public preview data'}</span>}
           {session.enabled && <button className="ghost" onClick={session.signedIn ? session.logout : session.login}>{session.signedIn ? `Sign out ${session.label}` : 'Sign in'}</button>}{extra}</div>
       </nav>
-      <main>{tab === 'Receipt' ? <ReceiptPage cfg={cfg} session={session} mint={mint} setMint={setMint} /> : tab === 'Radar' ? <Radar onPick={pick} /> : tab === 'Stocks' ? <Stocks onPick={pick} /> : tab === 'Watch' ? <Watch onPick={pick} /> : tab === 'Bag' ? <BagCheck onPick={pick} /> : tab === 'Scorecard' ? <ScorePage /> : <AgentsPage cfg={cfg} />}</main>
-    </>
+      <main id="main" tabIndex={-1}><AnimatePresence mode="wait" initial={false}><motion.div key={tab} initial={{ opacity: 0, y: 18, rotateX: 5, transformPerspective: 1200 }} animate={{ opacity: 1, y: 0, rotateX: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>{tab === 'Home' ? <Home onPick={pick} /> : tab === 'Receipt' ? <ReceiptPage cfg={cfg} session={session} mint={mint} setMint={setMint} /> : tab === 'Radar' ? <Radar onPick={pick} /> : tab === 'Stocks' ? <Stocks onPick={pick} /> : tab === 'Watch' ? <Watch onPick={pick} /> : tab === 'Bag' ? <BagCheck onPick={pick} /> : tab === 'Scorecard' ? <ScorePage /> : <AgentsPage cfg={cfg} />}</motion.div></AnimatePresence></main>
+    </MotionConfig>
   );
 }
