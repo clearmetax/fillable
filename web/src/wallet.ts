@@ -36,7 +36,7 @@ export async function connect(wallet: Wallet, network: string): Promise<Payer> {
     address: account.address,
     async fetchFor(priceUsd) {
       const [{ x402Client }, { wrapFetchWithPayment }, { ExactSvmScheme }] = await Promise.all([import('@x402/core/client'), import('@x402/fetch'), import('@x402/svm/exact/client')]);
-      const client = new x402Client().register(net.caip, new ExactSvmScheme(signer, { transactionVersions: [0] })); // most wallets cannot sign v1 yet
+      const client = new x402Client().register(net.caip, new ExactSvmScheme(signer, { rpcUrl: `${location.origin}/v1/rpc`, transactionVersions: [0] })); // most wallets cannot sign v1 yet
       client.onBeforePaymentCreation(async ({ selectedRequirements: r }) => {
         const limit = Math.round(Number(priceUsd) * 1e6);
         if (r.network !== net.caip || r.asset !== net.usdc || !/^\d+$/.test(r.amount) || Number(r.amount) > limit) {

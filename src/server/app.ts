@@ -17,7 +17,7 @@ import { createAuth } from './auth.js';
 import type { Config } from './config.js';
 import { registerRemoteMcp } from './mcpRemote.js';
 import { PRICES, type PaymentServer, type Product, runPaid } from './payments.js';
-import { assetId, bagBody, boardBody, mint as mintSchema, radarView, receiptBody, searchQuery, watchBody } from './schemas.js';
+import { assetId, bagBody, boardBody, mint as mintSchema, radarView, receiptBody, rpcBody, searchQuery, watchBody } from './schemas.js';
 import { createSigner } from './sign.js';
 import type { Store } from './store.js';
 import { parseWebhook } from './webhooks.js';
@@ -136,6 +136,17 @@ export async function buildApp({ cfg, store, payments, provider = providerFactor
   app.get('/v1/stocks', limited, () => research.assets());
   app.get<{ Params: { id: string } }>('/v1/stocks/:id', limited, async (req) => research.stock(assetId.parse(req.params.id)));
   app.get('/v1/usage', () => usage());
+
+  // Public Solana RPC endpoints refuse browser origins, so wallet payments read through here. Read-only methods only.
+  app.post('/v1/rpc', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req, reply) => {
+    const q = rpcBody.parse(req.body);
+    try {
+      const r = await fetch(cfg.rpcUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(q), signal: AbortSignal.timeout(10_000) });
+      return reply.code(r.status).type('application/json').send(await r.text());
+    } catch {
+      return reply.code(502).send({ error: 'The Solana RPC did not answer. Try again.' });
+    }
+  });
 
   app.get('/v1/scorecard', () => scorecard(store));
   app.get<{ Params: { day: string } }>('/v1/claims/:day', async (req) => {

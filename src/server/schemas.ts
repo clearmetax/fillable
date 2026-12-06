@@ -14,3 +14,10 @@ export const radarView = z.enum(['trending', 'new', 'volume', 'screen']).default
 export const bagBody = z.object({ wallet: mint }).strict();
 export const boardBody = z.object({ mints: z.array(mint).min(1).max(10), positionUsd: z.number().min(10).max(1_000_000).default(1000) }).strict();
 export const assetId = z.string().regex(/^[a-z0-9-]{1,80}$/);
+
+export const rpcBody = z.object({
+  jsonrpc: z.literal('2.0'),
+  id: z.union([z.string().max(40), z.number()]),
+  method: z.enum(['getAccountInfo', 'getLatestBlockhash', 'getMultipleAccounts']),
+  params: z.array(z.unknown()).max(3).optional(),
+});

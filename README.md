@@ -4,7 +4,7 @@
 
 Built for the Long Tail CoinGecko API Hackathon (Analytics track). Data by Coingecko API.
 
-**Live app: https://fillable.space** (payments on Solana devnet) · Contact: hello@fillable.space
+**Live app: https://fillable.space** (x402 payments in USDC on Solana mainnet) · Contact: hello@fillable.space
 
 **[Watch the 2-minute demo](https://x.com/ClearMetaX/status/2129392301999083903)** ([file](docs/demo/fillable-demo.mp4)) (captured CoinGecko and Jupiter responses replayed in the interface; no audio).
 
@@ -168,7 +168,7 @@ Layout: `src/engine` (pure measurements), `src/providers` (live and synthetic da
 
 ## Status and limitations
 
-Verified on 5 December 2026: 50 tests, type checks, builds, and the Docker Compose stack via `start.bat` on Windows with a CoinGecko Analyst key. Against live data: Bag Check, all three Radar lists, Watch, share links, the exit ceiling, token search, the token dossier including pools and exchange depth, a full receipt, and the remote MCP `bag_check`, `exit_board`, `exit_radar` and `search_tokens` tools. Quick and full x402 receipts have settled in devnet USDC through the PayAI facilitator (SDK client).
+Verified on 5 December 2026: 50 tests, type checks, builds, and the Docker Compose stack via `start.bat` on Windows with a CoinGecko Analyst key. Against live data: Bag Check, all three Radar lists, Watch, share links, the exit ceiling, token search, the token dossier including pools and exchange depth, a full receipt, and the remote MCP `bag_check`, `exit_board`, `exit_radar` and `search_tokens` tools. Quick and full x402 receipts have settled in devnet USDC through the PayAI facilitator (SDK client); the live site now bills on mainnet, where no payment has been made yet.
 
 Checked on the live site (6 December 2026): the Cloudflare Tunnel, the Turnstile human check, Google sign-in through Privy, a free quick receipt on live data, and all seven views at phone width.
 

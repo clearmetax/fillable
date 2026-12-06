@@ -224,3 +224,16 @@ describe('watch board and exit ceiling', () => {
     expect((await a.inject('/v1/usage')).json().endpoints).toBeDefined();
   });
 });
+
+describe('rpc proxy', () => {
+  it('forwards only the read methods wallet payments need', async () => {
+    const upstream = vi.fn(async () => new Response('{"jsonrpc":"2.0","id":1,"result":{}}'));
+    vi.stubGlobal('fetch', upstream);
+    const a = await app();
+    expect((await post(a, '/v1/rpc', { jsonrpc: '2.0', id: 1, method: 'sendTransaction', params: ['x'] })).statusCode).toBe(400);
+    expect(upstream).not.toHaveBeenCalled();
+    expect((await post(a, '/v1/rpc', { jsonrpc: '2.0', id: 1, method: 'getLatestBlockhash' })).statusCode).toBe(200);
+    expect(upstream).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+});
